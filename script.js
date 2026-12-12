@@ -1,113 +1,174 @@
+
 const form = document.getElementById("registrationForm");
 const successMessage = document.getElementById("successMessage");
 const toast = document.getElementById("toast");
+
 const menuToggle = document.getElementById("menuToggle");
-const navLinks = document.getElementById("navLinks");
+const navMenu = document.getElementById("navMenu");
 
-menuToggle.addEventListener("click", () => {
-  const isOpen = navLinks.classList.toggle("open");
-  menuToggle.setAttribute("aria-expanded", String(isOpen));
+// MENU RESPONSIF
+menuToggle.addEventListener("click", function () {
+    navMenu.classList.toggle("open");
 });
 
-document.querySelectorAll(".nav-links a").forEach(link => {
-  link.addEventListener("click", () => {
-    navLinks.classList.remove("open");
-    menuToggle.setAttribute("aria-expanded", "false");
-  });
+document.querySelectorAll("#navMenu a").forEach(function (link) {
+    link.addEventListener("click", function () {
+        navMenu.classList.remove("open");
+    });
 });
 
+// NOTIFIKASI
 function showToast(message) {
-  toast.textContent = message;
-  toast.classList.add("show");
-  window.setTimeout(() => toast.classList.remove("show"), 3200);
+    toast.textContent = message;
+    toast.classList.add("show");
+
+    setTimeout(function () {
+        toast.classList.remove("show");
+    }, 3000);
 }
 
+// VALIDASI FORMULIR
 const fields = ["nama", "nim", "email", "prodi", "alasan"];
+
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function setError(field, message) {
-  const input = document.getElementById(field);
-  const error = document.getElementById(`${field}Error`);
-  input.classList.toggle("invalid", Boolean(message));
-  error.textContent = message || "";
+    const input = document.getElementById(field);
+    const error = document.getElementById(field + "Error");
+
+    input.classList.toggle("invalid", Boolean(message));
+    error.textContent = message;
 }
 
-fields.forEach(field => {
-  const input = document.getElementById(field);
-  input.addEventListener("focus", () => input.classList.remove("invalid"));
-  input.addEventListener("blur", () => {
-    if (input.value.trim() === "") setError(field, "Bagian ini wajib diisi.");
-    else if (field === "email" && !emailPattern.test(input.value.trim())) setError(field, "Masukkan alamat email yang valid.");
-    else setError(field, "");
-  });
-  input.addEventListener("input", () => {
-    if (input.value.trim() !== "" && (field !== "email" || emailPattern.test(input.value.trim()))) setError(field, "");
-  });
+// EVENT INPUT
+fields.forEach(function (field) {
+    const input = document.getElementById(field);
+
+    input.addEventListener("focus", function () {
+        input.classList.remove("invalid");
+    });
+
+    input.addEventListener("blur", function () {
+        validateField(field);
+    });
+
+    input.addEventListener("input", function () {
+        if (input.value.trim() !== "") {
+            validateField(field);
+        }
+    });
 });
 
-form.addEventListener("submit", event => {
-  event.preventDefault();
-  let isValid = true;
-
-  fields.forEach(field => {
+function validateField(field) {
     const input = document.getElementById(field);
     const value = input.value.trim();
+
     let message = "";
-    if (!value) message = "Bagian ini wajib diisi.";
-    else if (field === "email" && !emailPattern.test(value)) message = "Format email belum benar. Contoh: nama@email.com";
-    else if (field === "nim" && !/^[0-9]+$/.test(value)) message = "NIM harus berupa angka.";
+
+    if (value === "") {
+        message = "Bagian ini wajib diisi.";
+    } else if (field === "email" && !emailPattern.test(value)) {
+        message = "Masukkan alamat email yang valid.";
+    } else if (field === "nim" && !/^[0-9]+$/.test(value)) {
+        message = "NIM harus berupa angka.";
+    }
+
     setError(field, message);
-    if (message) isValid = false;
-  });
 
-  const consent = document.getElementById("consent");
-  document.getElementById("consentError").textContent = consent.checked ? "" : "Centang persetujuan sebelum mengirim.";
-  if (!consent.checked) isValid = false;
+    return message === "";
+}
 
-  if (!isValid) {
-    showToast("Periksa kembali data yang masih salah.");
-    const firstInvalid = document.querySelector(".invalid");
-    if (firstInvalid) firstInvalid.focus();
-    return;
-  }
+// PROSES SUBMIT
+form.addEventListener("submit", function (event) {
+    event.preventDefault();
 
-  const registration = {
-    nama: document.getElementById("nama").value.trim(),
-    nim: document.getElementById("nim").value.trim(),
-    email: document.getElementById("email").value.trim(),
-    prodi: document.getElementById("prodi").value,
-    alasan: document.getElementById("alasan").value.trim(),
-    tanggal: new Date().toISOString()
-  };
+    let valid = true;
 
-  // Demo penyimpanan lokal. Data hanya tersimpan pada browser/perangkat ini.
-  const saved = JSON.parse(localStorage.getItem("himaRegistrations") || "[]");
-  saved.push(registration);
-  localStorage.setItem("himaRegistrations", JSON.stringify(saved));
+    fields.forEach(function (field) {
+        if (!validateField(field)) {
+            valid = false;
+        }
+    });
 
-  form.hidden = true;
-  successMessage.hidden = false;
-  showToast("Pendaftaran berhasil disimpan pada browser ini!");
+    const persetujuan = document.getElementById("persetujuan");
+    const persetujuanError = document.getElementById("persetujuanError");
+
+    if (!persetujuan.checked) {
+        persetujuanError.textContent =
+            "Silakan centang persetujuan terlebih dahulu.";
+        valid = false;
+    } else {
+        persetujuanError.textContent = "";
+    }
+
+    if (!valid) {
+        showToast("Periksa kembali data pendaftaran kamu.");
+
+        const firstInvalid = document.querySelector(".invalid");
+
+        if (firstInvalid) {
+            firstInvalid.focus();
+        }
+
+        return;
+    }
+
+    // MENGAMBIL DATA
+    const dataPendaftar = {
+        nama: document.getElementById("nama").value.trim(),
+        nim: document.getElementById("nim").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        prodi: document.getElementById("prodi").value,
+        alasan: document.getElementById("alasan").value.trim(),
+        tanggal: new Date().toLocaleString("id-ID")
+    };
+
+    // MENYIMPAN DATA DI BROWSER
+    try {
+        const dataLama = JSON.parse(
+            localStorage.getItem("pendaftaranHIMA") || "[]"
+        );
+
+        dataLama.push(dataPendaftar);
+
+        localStorage.setItem(
+            "pendaftaranHIMA",
+            JSON.stringify(dataLama)
+        );
+    } catch (error) {
+        showToast("Penyimpanan browser tidak tersedia.");
+        return;
+    }
+
+    // MENAMPILKAN NOTIFIKASI BERHASIL
+    form.hidden = true;
+    successMessage.hidden = false;
+
+    showToast("Pendaftaran berhasil!");
 });
 
-document.getElementById("newRegistration").addEventListener("click", () => {
-  form.reset();
-  fields.forEach(field => setError(field, ""));
-  document.getElementById("consentError").textContent = "";
-  successMessage.hidden = true;
-  form.hidden = false;
-  showToast("Silakan isi formulir pendaftaran baru.");
-});
+// PENDAFTARAN BARU
+document.getElementById("newRegistration")
+    .addEventListener("click", function () {
 
-// Efek fokus visual dan penanda menu sesuai bagian yang sedang dibuka.
-const sections = document.querySelectorAll("main section[id]");
-const navItems = document.querySelectorAll(".nav-link");
-window.addEventListener("scroll", () => {
-  let current = "beranda";
-  sections.forEach(section => {
-    if (window.scrollY >= section.offsetTop - 130) current = section.id;
-  });
-  navItems.forEach(item => {
-    item.classList.toggle("active", item.getAttribute("href") === `#${current}`);
-  });
-});
+        form.reset();
+
+        fields.forEach(function (field) {
+            setError(field, "");
+        });
+
+        document.getElementById("persetujuanError").textContent = "";
+
+        successMessage.hidden = true;
+        form.hidden = false;
+
+        showToast("Silakan isi formulir kembali.");
+    });
+
+// PESAN SAAT PERSETUJUAN DIUBAH
+document.getElementById("persetujuan")
+    .addEventListener("change", function () {
+        if (this.checked) {
+            document.getElementById("persetujuanError").textContent = "";
+        }
+    });
